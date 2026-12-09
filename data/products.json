@@ -1,0 +1,34 @@
+[
+  {
+    "id": "PRD-1001",
+    "name": "Samsung Galaxy A15",
+    "sku": "SAM-A15-001",
+    "category": "Electronics",
+    "brand": "Samsung",
+    "description": "Samsung Galaxy A15 Smartphone",
+    "purchasePrice": 35000,
+    "sellingPrice": 42000,
+    "stock": 25,
+    "minStock": 5,
+    "unit": "piece",
+    "status": "Active",
+    "createdAt": "2026-12-09T08:00:00.000Z",
+    "updatedAt": "2026-12-09T08:00:00.000Z"
+  },
+  {
+    "id": "PRD-1002",
+    "name": "Wireless Mouse",
+    "sku": "MOU-001",
+    "category": "Accessories",
+    "brand": "Logitech",
+    "description": "Wireless optical mouse",
+    "purchasePrice": 1500,
+    "sellingPrice": 2200,
+    "stock": 50,
+    "minStock": 10,
+    "unit": "piece",
+    "status": "Active",
+    "createdAt": "2026-12-09T08:00:00.000Z",
+    "updatedAt": "2026-12-09T08:00:00.000Z"
+  }
+]
