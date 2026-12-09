@@ -1,0 +1,30 @@
+[
+  {
+    "id": "CUS-1001",
+    "name": "Ahmed Khan",
+    "email": "ahmed@example.com",
+    "phone": "+923001234567",
+    "company": "Ahmed Traders",
+    "address": "Main Boulevard",
+    "city": "Lahore",
+    "customerType": "Business",
+    "status": "Active",
+    "notes": "Regular customer",
+    "createdAt": "2026-12-09T08:00:00.000Z",
+    "updatedAt": "2026-12-09T08:00:00.000Z"
+  },
+  {
+    "id": "CUS-1002",
+    "name": "Ali Raza",
+    "email": "ali@example.com",
+    "phone": "+923111234567",
+    "company": "",
+    "address": "Satellite Town",
+    "city": "Rawalpindi",
+    "customerType": "Individual",
+    "status": "Active",
+    "notes": "",
+    "createdAt": "2026-12-09T08:00:00.000Z",
+    "updatedAt": "2026-12-09T08:00:00.000Z"
+  }
+]

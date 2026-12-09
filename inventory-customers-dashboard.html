@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Inventory & Customer Management</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+    .soft-shadow{box-shadow:0 10px 35px rgba(15,23,42,.06)}
+    .input{width:100%;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;outline:none;background:#fff;color:#0f172a}
+    .input:focus{border-color:#6366f1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+    .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;padding:10px 14px;font-weight:600;transition:.15s}
+    .btn-primary{background:#4f46e5;color:#fff}.btn-primary:hover{background:#4338ca}
+    .btn-light{background:#fff;border:1px solid #e2e8f0;color:#334155}.btn-light:hover{background:#f8fafc}
+    .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;color:#64748b}
+    .icon-btn:hover{background:#f1f5f9;color:#0f172a}
+    .modal-backdrop{background:rgba(15,23,42,.48);backdrop-filter:blur(5px)}
+    .tab-active{background:#eef2ff;color:#4338ca}
+    .table-scroll{overflow-x:auto}
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+<div class="min-h-screen lg:flex">
+  <aside class="hidden lg:flex lg:w-64 lg:flex-col bg-slate-950 text-slate-300 px-5 py-7">
+    <div class="flex items-center gap-3 px-2">
+      <div class="h-10 w-10 rounded-xl bg-indigo-500 text-white grid place-items-center"><i data-lucide="boxes"></i></div>
+      <div><div class="font-bold text-white tracking-tight">StockPilot</div><div class="text-xs text-slate-400">Business management</div></div>
+    </div>
+    <div class="mt-12 px-3 text-[10px] font-bold uppercase tracking-[.18em] text-slate-500">Workspace</div>
+    <nav class="mt-3 space-y-1">
+      <button onclick="switchTab('products')" id="navProducts" class="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold tab-active"><i data-lucide="package" class="w-4 h-4"></i> Products</button>
+      <button onclick="switchTab('customers')" id="navCustomers" class="w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5 hover:text-white"><i data-lucide="users" class="w-4 h-4"></i> Customers</button>
+    </nav>
+    <div class="mt-auto rounded-2xl border border-white/10 bg-white/5 p-4">
+      <div class="flex items-center gap-2 text-sm font-semibold text-white"><span id="apiDot" class="h-2 w-2 rounded-full bg-amber-400"></span> Backend API</div>
+      <p class="mt-2 break-all text-xs leading-5 text-slate-400">inventorybackend-one.vercel.app</p>
+      <p class="mt-2 text-[11px] text-slate-500">Products: /api/products<br>Customers: /api/customer</p>
+    </div>
+  </aside>
+
+  <main class="min-w-0 flex-1">
+    <header class="sticky top-0 z-20 border-b border-slate-200/80 bg-white/90 backdrop-blur">
+      <div class="mx-auto flex max-w-[1500px] items-center justify-between gap-4 px-4 py-4 sm:px-6 lg:px-8">
+        <div class="flex items-center gap-3">
+          <div class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600 lg:hidden"><i data-lucide="boxes"></i></div>
+          <div><p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Workspace / <span id="crumb">Products</span></p><h1 id="pageTitle" class="text-xl font-bold tracking-tight text-slate-900">Product Management</h1></div>
+        </div>
+        <div class="flex items-center gap-2 sm:gap-3">
+          <span id="connectionBadge" class="hidden sm:inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-700"><span class="h-2 w-2 rounded-full bg-amber-500"></span> Connecting</span>
+          <button class="btn btn-primary text-sm" onclick="openCreateModal()"><i data-lucide="plus" class="h-4 w-4"></i><span id="addButtonText">Add product</span></button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8">
+      <div class="mb-5 flex gap-2 lg:hidden">
+        <button id="mobileProducts" onclick="switchTab('products')" class="btn tab-active text-sm"> <i data-lucide="package" class="h-4 w-4"></i> Products</button>
+        <button id="mobileCustomers" onclick="switchTab('customers')" class="btn btn-light text-sm"><i data-lucide="users" class="h-4 w-4"></i> Customers</button>
+      </div>
+      <div class="mb-7 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+        <div><h2 id="sectionTitle" class="text-2xl font-bold tracking-tight text-slate-900">Products overview</h2><p id="sectionSubtitle" class="mt-1 text-sm text-slate-500">Manage your product catalogue and stock levels.</p></div>
+        <button onclick="loadCurrent()" class="btn btn-light text-sm"><i data-lucide="refresh-cw" class="h-4 w-4"></i> Refresh data</button>
+      </div>
+
+      <div id="productStats" class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Total products</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="package"></i></span></div><div id="statProducts" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">Products in catalogue</p></div>
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Units in stock</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-sky-600"><i data-lucide="layers"></i></span></div><div id="statUnits" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">Combined quantity</p></div>
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Low stock</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-amber-50 text-amber-600"><i data-lucide="alert-triangle"></i></span></div><div id="statLow" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">At or below minimum stock</p></div>
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Out of stock</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-rose-50 text-rose-600"><i data-lucide="package-x"></i></span></div><div id="statOut" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">Needs replenishment</p></div>
+      </div>
+
+      <div id="customerStats" class="hidden grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Total customers</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><i data-lucide="users"></i></span></div><div id="statCustomers" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">Customer records</p></div>
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Active customers</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-emerald-50 text-emerald-600"><i data-lucide="user-check"></i></span></div><div id="statActiveCustomers" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">Currently active</p></div>
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Business</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-sky-50 text-sky-600"><i data-lucide="building-2"></i></span></div><div id="statBusiness" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">Business accounts</p></div>
+        <div class="soft-shadow rounded-2xl border border-slate-100 bg-white p-5"><div class="flex items-center justify-between"><span class="text-sm font-medium text-slate-500">Individual</span><span class="grid h-10 w-10 place-items-center rounded-xl bg-violet-50 text-violet-600"><i data-lucide="user-round"></i></span></div><div id="statIndividual" class="mt-4 text-3xl font-bold text-slate-900">—</div><p class="mt-1 text-xs text-slate-400">Individual customers</p></div>
+      </div>
+
+      <section class="soft-shadow mt-7 overflow-hidden rounded-2xl border border-slate-100 bg-white">
+        <div class="flex flex-col gap-4 border-b border-slate-100 p-5 sm:p-6">
+          <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center"><div><h3 id="tableTitle" class="text-lg font-bold text-slate-900">Products</h3><p id="tableSubtitle" class="mt-1 text-sm text-slate-500">Create, view, update and delete products.</p></div><div class="text-xs text-slate-400"><span id="resultCount">0</span> records</div></div>
+          <div class="flex flex-col gap-3 md:flex-row">
+            <div class="relative flex-1"><i data-lucide="search" class="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i><input id="searchInput" class="input pl-10" placeholder="Search products..." oninput="renderCurrent()"></div>
+            <select id="filterOne" class="input md:w-52" onchange="renderCurrent()"><option value="">All categories</option></select>
+            <select id="filterTwo" class="input md:w-40" onchange="renderCurrent()"><option value="">All statuses</option><option>Active</option><option>Inactive</option></select>
+          </div>
+        </div>
+        <div id="tableMessage" class="hidden px-6 py-4 text-sm"></div>
+        <div class="table-scroll">
+          <table class="w-full min-w-[850px] text-left text-sm">
+            <thead id="tableHead" class="bg-slate-50 text-xs uppercase tracking-wider text-slate-500"></thead>
+            <tbody id="dataTable" class="divide-y divide-slate-100"><tr><td class="px-6 py-12 text-center text-slate-400">Loading data...</td></tr></tbody>
+          </table>
+        </div>
+        <div class="flex flex-col justify-between gap-2 border-t border-slate-100 px-5 py-4 text-xs text-slate-400 sm:flex-row sm:items-center"><span>Showing <span id="showingCount">0</span> records</span><span id="apiRouteLabel">GET /api/products</span></div>
+      </section>
+      <p class="mt-5 text-center text-xs text-slate-400">StockPilot · Inventory and customer management</p>
+    </div>
+  </main>
+</div>
+
+<!-- Product modal -->
+<div id="productModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto p-4">
+  <div class="my-auto w-full max-w-2xl rounded-2xl bg-white shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5"><div><h3 id="productModalTitle" class="text-lg font-bold text-slate-900">Add product</h3><p class="mt-1 text-xs text-slate-500">Enter product information.</p></div><button onclick="closeModal('productModal')" class="icon-btn"><i data-lucide="x"></i></button></div>
+    <form id="productForm" class="p-6"><input type="hidden" id="productId"><div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label class="text-sm font-medium text-slate-700">Product name *<input id="p_name" class="input mt-2" required></label>
+      <label class="text-sm font-medium text-slate-700">SKU *<input id="p_sku" class="input mt-2" required></label>
+      <label class="text-sm font-medium text-slate-700">Category<input id="p_category" class="input mt-2"></label>
+      <label class="text-sm font-medium text-slate-700">Brand<input id="p_brand" class="input mt-2"></label>
+      <label class="text-sm font-medium text-slate-700">Purchase price<input id="p_purchasePrice" type="number" min="0" step=".01" class="input mt-2" value="0"></label>
+      <label class="text-sm font-medium text-slate-700">Selling price<input id="p_sellingPrice" type="number" min="0" step=".01" class="input mt-2" value="0"></label>
+      <label class="text-sm font-medium text-slate-700">Stock<input id="p_stock" type="number" min="0" class="input mt-2" value="0"></label>
+      <label class="text-sm font-medium text-slate-700">Minimum stock<input id="p_minStock" type="number" min="0" class="input mt-2" value="5"></label>
+      <label class="text-sm font-medium text-slate-700">Unit<select id="p_unit" class="input mt-2"><option>piece</option><option>box</option><option>kg</option><option>liter</option><option>pack</option><option>unit</option></select></label>
+      <label class="text-sm font-medium text-slate-700">Status<select id="p_status" class="input mt-2"><option>Active</option><option>Inactive</option></select></label>
+      <label class="text-sm font-medium text-slate-700 sm:col-span-2">Description<textarea id="p_description" rows="3" class="input mt-2"></textarea></label>
+    </div><div id="productError" class="mt-4 hidden rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"></div><div class="mt-6 flex flex-col-reverse justify-end gap-2 sm:flex-row"><button type="button" onclick="closeModal('productModal')" class="btn btn-light">Cancel</button><button id="productSave" class="btn btn-primary" type="submit">Save product</button></div></form>
+  </div>
+</div>
+
+<!-- Customer modal -->
+<div id="customerModal" class="modal-backdrop fixed inset-0 z-50 hidden items-center justify-center overflow-y-auto p-4">
+  <div class="my-auto w-full max-w-2xl rounded-2xl bg-white shadow-2xl">
+    <div class="flex items-center justify-between border-b border-slate-100 px-6 py-5"><div><h3 id="customerModalTitle" class="text-lg font-bold text-slate-900">Add customer</h3><p class="mt-1 text-xs text-slate-500">Enter customer contact and account details.</p></div><button onclick="closeModal('customerModal')" class="icon-btn"><i data-lucide="x"></i></button></div>
+    <form id="customerForm" class="p-6"><input type="hidden" id="customerId"><div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <label class="text-sm font-medium text-slate-700">Full name *<input id="c_name" class="input mt-2" required placeholder="Customer name"></label>
+      <label class="text-sm font-medium text-slate-700">Phone number *<input id="c_phone" class="input mt-2" required placeholder="+92..."></label>
+      <label class="text-sm font-medium text-slate-700">Email<input id="c_email" type="email" class="input mt-2" placeholder="name@example.com"></label>
+      <label class="text-sm font-medium text-slate-700">Company name<input id="c_company" class="input mt-2" placeholder="Company (optional)"></label>
+      <label class="text-sm font-medium text-slate-700">City<input id="c_city" class="input mt-2" placeholder="City"></label>
+      <label class="text-sm font-medium text-slate-700">Customer type<select id="c_customerType" class="input mt-2"><option value="Individual">Individual</option><option value="Business">Business</option></select></label>
+      <label class="text-sm font-medium text-slate-700">Status<select id="c_status" class="input mt-2"><option value="Active">Active</option><option value="Inactive">Inactive</option></select></label>
+      <label class="text-sm font-medium text-slate-700 sm:col-span-2">Address<input id="c_address" class="input mt-2" placeholder="Street address"></label>
+      <label class="text-sm font-medium text-slate-700 sm:col-span-2">Notes<textarea id="c_notes" rows="3" class="input mt-2" placeholder="Additional notes..."></textarea></label>
+    </div><div id="customerError" class="mt-4 hidden rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700"></div><div class="mt-6 flex flex-col-reverse justify-end gap-2 sm:flex-row"><button type="button" onclick="closeModal('customerModal')" class="btn btn-light">Cancel</button><button id="customerSave" class="btn btn-primary" type="submit">Save customer</button></div></form>
+  </div>
+</div>
+<div id="toast" class="fixed bottom-5 right-5 z-[60] hidden max-w-sm rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl"></div>
+
+<script>
+const API_BASE="http://localhost:5000";
+const ENDPOINTS={products:`${API_BASE}/api/products`,customers:`${API_BASE}/api/customer`};
+let currentTab="products",products=[],customers=[];
+const $=id=>document.getElementById(id);
+const money=value=>new Intl.NumberFormat("en-PK",{style:"currency",currency:"PKR",maximumFractionDigits:0}).format(Number(value)||0);
+const esc=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+async function api(url,options={}){const response=await fetch(url,{...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let data={};try{data=await response.json()}catch{}if(!response.ok||data.success===false)throw new Error(data.message||`Request failed (${response.status})`);return data}
+function unwrap(result){if(Array.isArray(result))return result;if(Array.isArray(result.data))return result.data;return []}
+function setConnection(ok){$("connectionBadge").className=`hidden sm:inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold ${ok?"bg-emerald-50 text-emerald-700":"bg-rose-50 text-rose-700"}`;$("connectionBadge").innerHTML=`<span class="h-2 w-2 rounded-full ${ok?"bg-emerald-500":"bg-rose-500"}"></span>${ok?"API connected":"API error"}`;$("apiDot").className=`h-2 w-2 rounded-full ${ok?"bg-emerald-400":"bg-rose-400"}`}
+async function loadProducts(){try{products=unwrap(await api(ENDPOINTS.products));setConnection(true);renderProducts()}catch(e){products=[];renderProducts();setConnection(false);message(`Products API error: ${e.message}`)}}
+async function loadCustomers(){try{customers=unwrap(await api(ENDPOINTS.customers));setConnection(true);renderCustomers()}catch(e){customers=[];renderCustomers();setConnection(false);message(`Customers API error: ${e.message}. Confirm that your backend route is /api/customer (singular).`)}}
+async function loadCurrent(){await(currentTab==="products"?loadProducts():loadCustomers())}
+function message(text){const el=$("tableMessage");el.textContent=text;el.className="px-6 py-4 text-sm bg-rose-50 text-rose-700"}
+function clearMessage(){$("tableMessage").className="hidden px-6 py-4 text-sm";$("tableMessage").textContent=""}
+function switchTab(tab){currentTab=tab;const product=tab==="products";$("navProducts").className=`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold ${product?"tab-active":"hover:bg-white/5 hover:text-white"}`;$("navCustomers").className=`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left font-semibold ${!product?"tab-active":"hover:bg-white/5 hover:text-white"}`;$("mobileProducts").className=`btn text-sm ${product?"tab-active":"btn-light"}`;$("mobileCustomers").className=`btn text-sm ${!product?"tab-active":"btn-light"}`;$("crumb").textContent=product?"Products":"Customers";$("pageTitle").textContent=product?"Product Management":"Customer Management";$("sectionTitle").textContent=product?"Products overview":"Customers overview";$("sectionSubtitle").textContent=product?"Manage your product catalogue and stock levels.":"Manage customer profiles, contact details and account status.";$("addButtonText").textContent=product?"Add product":"Add customer";$("productStats").classList.toggle("hidden",!product);$("productStats").classList.toggle("grid",product);$("customerStats").classList.toggle("hidden",product);$("customerStats").classList.toggle("grid",!product);$("tableTitle").textContent=product?"Products":"Customers";$("tableSubtitle").textContent=product?"Create, view, update and delete products.":"Create, view, update and delete customer records.";$("searchInput").value="";$("filterOne").value="";$("filterTwo").value="";$("searchInput").placeholder=product?"Search products by name, SKU or brand...":"Search customers by name, email, phone or company...";$("apiRouteLabel").textContent=product?"GET /api/products":"GET /api/customer";clearMessage();loadCurrent()}
+function renderProducts(){const total=products.length,units=products.reduce((s,p)=>s+(Number(p.stock)||0),0),low=products.filter(p=>Number(p.stock)>0&&Number(p.stock)<=(Number(p.minStock)||0)).length,out=products.filter(p=>Number(p.stock)<=0).length;$("statProducts").textContent=total.toLocaleString();$("statUnits").textContent=units.toLocaleString();$("statLow").textContent=low.toLocaleString();$("statOut").textContent=out.toLocaleString();const cats=[...new Set(products.map(p=>p.category).filter(Boolean))].sort();setFilterOptions(cats,"All categories");$("filterTwo").innerHTML='<option value="">All statuses</option><option>Active</option><option>Inactive</option>';const q=$("searchInput").value.toLowerCase(),cat=$("filterOne").value,status=$("filterTwo").value;const rows=products.filter(p=>[p.name,p.sku,p.brand].some(v=>String(v||"").toLowerCase().includes(q))&&(!cat||p.category===cat)&&(!status||p.status===status));$("tableHead").innerHTML="<tr><th class='px-6 py-4'>Product</th><th class='px-4 py-4'>SKU</th><th class='px-4 py-4'>Category</th><th class='px-4 py-4'>Selling price</th><th class='px-4 py-4'>Stock</th><th class='px-4 py-4'>Status</th><th class='px-6 py-4 text-right'>Actions</th></tr>";$("dataTable").innerHTML=rows.length?rows.map(p=>{const stock=Number(p.stock)||0,min=Number(p.minStock)||0,sc=stock<=0?"bg-rose-50 text-rose-700":stock<=min?"bg-amber-50 text-amber-700":"bg-emerald-50 text-emerald-700",active=(p.status||"Active")==="Active";return `<tr class="hover:bg-slate-50/80"><td class="px-6 py-4"><div class="font-semibold text-slate-800">${esc(p.name)}</div><div class="mt-1 text-xs text-slate-400">${esc(p.brand||p.description||"—")}</div></td><td class="px-4 py-4 font-mono text-xs text-slate-500">${esc(p.sku||"—")}</td><td class="px-4 py-4">${esc(p.category||"—")}</td><td class="px-4 py-4 font-semibold">${money(p.sellingPrice)}</td><td class="px-4 py-4"><span class="rounded-lg px-2.5 py-1 text-xs font-semibold ${sc}">${stock<=0?"Out of stock":stock<=min?"Low stock":stock+" "+esc(p.unit||"units")}</span><div class="mt-1 text-[11px] text-slate-400">Min: ${min}</div></td><td class="px-4 py-4 text-xs font-semibold ${active?"text-emerald-700":"text-slate-500"}">${active?"Active":"Inactive"}</td><td class="px-6 py-4"><div class="flex justify-end gap-1"><button class="icon-btn" title="Edit" onclick="editProduct('${encodeURIComponent(p.id)}')"><i data-lucide="pencil"></i></button><button class="icon-btn hover:!bg-rose-50 hover:!text-rose-600" title="Delete" onclick="deleteRecord('products','${encodeURIComponent(p.id)}')"><i data-lucide="trash-2"></i></button></div></td></tr>`}).join(""):'<tr><td colspan="7" class="px-6 py-14 text-center text-slate-400">No products found.</td></tr>';$("resultCount").textContent=rows.length;$("showingCount").textContent=rows.length;clearMessage();lucide.createIcons()}
+function renderCustomers(){const total=customers.length,active=customers.filter(c=>(c.status||"Active")==="Active").length,biz=customers.filter(c=>c.customerType==="Business").length,individual=customers.filter(c=>c.customerType==="Individual").length;$("statCustomers").textContent=total.toLocaleString();$("statActiveCustomers").textContent=active.toLocaleString();$("statBusiness").textContent=biz.toLocaleString();$("statIndividual").textContent=individual.toLocaleString();const types=[...new Set(customers.map(c=>c.customerType).filter(Boolean))].sort();setFilterOptions(types,"All types");$("filterTwo").innerHTML='<option value="">All statuses</option><option>Active</option><option>Inactive</option>';const q=$("searchInput").value.toLowerCase(),type=$("filterOne").value,status=$("filterTwo").value;const rows=customers.filter(c=>[c.name,c.email,c.phone,c.company].some(v=>String(v||"").toLowerCase().includes(q))&&(!type||c.customerType===type)&&(!status||c.status===status));$("tableHead").innerHTML="<tr><th class='px-6 py-4'>Customer</th><th class='px-4 py-4'>Phone</th><th class='px-4 py-4'>Company</th><th class='px-4 py-4'>City</th><th class='px-4 py-4'>Type</th><th class='px-4 py-4'>Status</th><th class='px-6 py-4 text-right'>Actions</th></tr>";$("dataTable").innerHTML=rows.length?rows.map(c=>{const active=(c.status||"Active")==="Active",initials=String(c.name||"C").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();return `<tr class="hover:bg-slate-50/80"><td class="px-6 py-4"><div class="flex items-center gap-3"><div class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-indigo-50 text-xs font-bold text-indigo-600">${esc(initials)}</div><div><div class="font-semibold text-slate-800">${esc(c.name||"Unnamed")}</div><div class="mt-1 text-xs text-slate-400">${esc(c.email||"No email")}</div></div></div></td><td class="px-4 py-4 text-slate-600">${esc(c.phone||"—")}</td><td class="px-4 py-4 text-slate-600">${esc(c.company||"—")}</td><td class="px-4 py-4 text-slate-600">${esc(c.city||"—")}</td><td class="px-4 py-4"><span class="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">${esc(c.customerType||"Individual")}</span></td><td class="px-4 py-4 text-xs font-semibold ${active?"text-emerald-700":"text-slate-500"}">${active?"Active":"Inactive"}</td><td class="px-6 py-4"><div class="flex justify-end gap-1"><button class="icon-btn" title="Edit" onclick="editCustomer('${encodeURIComponent(c.id)}')"><i data-lucide="pencil"></i></button><button class="icon-btn hover:!bg-rose-50 hover:!text-rose-600" title="Delete" onclick="deleteRecord('customers','${encodeURIComponent(c.id)}')"><i data-lucide="trash-2"></i></button></div></td></tr>`}).join(""):'<tr><td colspan="7" class="px-6 py-14 text-center text-slate-400">No customers found.</td></tr>';$("resultCount").textContent=rows.length;$("showingCount").textContent=rows.length;clearMessage();lucide.createIcons()}
+function setFilterOptions(options,label){const select=$("filterOne"),selected=select.value;select.innerHTML=`<option value="">${label}</option>`+options.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");if(options.includes(selected))select.value=selected}
+function renderCurrent(){currentTab==="products"?renderProducts():renderCustomers()}
+function openCreateModal(){if(currentTab==="products"){ $("productForm").reset();$("productId").value="";$("productModalTitle").textContent="Add product";$("productSave").textContent="Save product";$("productError").classList.add("hidden");showModal("productModal")}else{$("customerForm").reset();$("customerId").value="";$("customerModalTitle").textContent="Add customer";$("customerSave").textContent="Save customer";$("customerError").classList.add("hidden");showModal("customerModal")}}
+function showModal(id){$(id).classList.remove("hidden");$(id).classList.add("flex");lucide.createIcons()}
+function closeModal(id){$(id).classList.add("hidden");$(id).classList.remove("flex")}
+function editProduct(encoded){const p=products.find(x=>String(x.id)===decodeURIComponent(encoded));if(!p)return;$("productId").value=p.id;["name","sku","category","brand","purchasePrice","sellingPrice","stock","minStock","unit","status","description"].forEach(k=>$("p_"+k).value=p[k]??"");$("productModalTitle").textContent="Edit product";$("productSave").textContent="Update product";$("productError").classList.add("hidden");showModal("productModal")}
+function editCustomer(encoded){const c=customers.find(x=>String(x.id)===decodeURIComponent(encoded));if(!c)return;$("customerId").value=c.id;["name","phone","email","company","city","customerType","status","address","notes"].forEach(k=>$("c_"+k).value=c[k]??(k==="customerType"?"Individual":k==="status"?"Active":""));$("customerModalTitle").textContent="Edit customer";$("customerSave").textContent="Update customer";$("customerError").classList.add("hidden");showModal("customerModal")}
+$("productForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("productId").value,payload={name:$("p_name").value.trim(),sku:$("p_sku").value.trim(),category:$("p_category").value.trim(),brand:$("p_brand").value.trim(),purchasePrice:Number($("p_purchasePrice").value)||0,sellingPrice:Number($("p_sellingPrice").value)||0,stock:Number($("p_stock").value)||0,minStock:Number($("p_minStock").value)||0,unit:$("p_unit").value,status:$("p_status").value,description:$("p_description").value.trim()};await submitForm("productSave","productError",async()=>api(id?`${ENDPOINTS.products}/${encodeURIComponent(id)}`:ENDPOINTS.products,{method:id?"PUT":"POST",body:JSON.stringify(payload)}),async()=>{closeModal("productModal");toast(id?"Product updated":"Product created");await loadProducts()})});
+$("customerForm").addEventListener("submit",async e=>{e.preventDefault();const id=$("customerId").value,payload={name:$("c_name").value.trim(),phone:$("c_phone").value.trim(),email:$("c_email").value.trim(),company:$("c_company").value.trim(),city:$("c_city").value.trim(),customerType:$("c_customerType").value,status:$("c_status").value,address:$("c_address").value.trim(),notes:$("c_notes").value.trim()};await submitForm("customerSave","customerError",async()=>api(id?`${ENDPOINTS.customers}/${encodeURIComponent(id)}`:ENDPOINTS.customers,{method:id?"PUT":"POST",body:JSON.stringify(payload)}),async()=>{closeModal("customerModal");toast(id?"Customer updated":"Customer created");await loadCustomers()})});
+async function submitForm(buttonId,errorId,request,onSuccess){const btn=$(buttonId),old=btn.textContent;btn.disabled=true;btn.textContent="Saving...";try{await request();await onSuccess()}catch(e){$(errorId).textContent=e.message;$(errorId).classList.remove("hidden")}finally{btn.disabled=false;btn.textContent=old}}
+async function deleteRecord(type,encoded){const id=decodeURIComponent(encoded),list=type==="products"?products:customers,record=list.find(x=>String(x.id)===id);if(!record||!confirm(`Delete "${record.name}"? This cannot be undone.`))return;try{await api(`${ENDPOINTS[type]}/${encodeURIComponent(id)}`,{method:"DELETE"});toast(`${type==="products"?"Product":"Customer"} deleted`);type==="products"?await loadProducts():await loadCustomers()}catch(e){toast(e.message,true)}}
+let toastTimer;function toast(text,error=false){const el=$("toast");el.textContent=text;el.className=`fixed bottom-5 right-5 z-[60] max-w-sm rounded-xl px-4 py-3 text-sm font-semibold text-white shadow-xl ${error?"bg-rose-600":"bg-slate-900"}`;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add("hidden"),3200)}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeModal("productModal");closeModal("customerModal")}});
+$("productModal").addEventListener("click",e=>{if(e.target===$("productModal"))closeModal("productModal")});
+$("customerModal").addEventListener("click",e=>{if(e.target===$("customerModal"))closeModal("customerModal")});
+lucide.createIcons();loadProducts();
+</script>
+</body>
+</html>

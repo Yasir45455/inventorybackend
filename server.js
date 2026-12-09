@@ -6,6 +6,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 import productRoutes from "./routes/productRoutes.js";
+import customerRoutes from "./routes/customerRoutes.js";
 
 const app = express();
 const PORT = 5000;
@@ -29,6 +30,7 @@ try {
 }
 
 app.use("/api/products", productRoutes);
+app.use("/api/customer", customerRoutes);
 
 app.get("/", (req, res) => {
   res.json({ success: true, message: "Inventory API Running" });
